@@ -1,4 +1,4 @@
-import argon2 from 'argon2';
+import { hashPassword, verifyPassword } from '../auth/password.js';
 import { z } from 'zod';
 import { pool, withTx } from '../db.js';
 import { config } from '../config.js';
@@ -27,7 +27,7 @@ export default async function authRoutes(app) {
     app.post('/register', strict, async (req, reply) => {
         const b = registerBody.parse(req.body);
         const d = deviceInfo.parse(req.body);
-        const hash = await argon2.hash(b.password, { type: argon2.argon2id });
+        const hash = await hashPassword(b.password);
         const uid = await withTx(async (c) => {
             const exists = await c.query(`SELECT 1 FROM auth_identities WHERE provider = 'email' AND provider_uid = lower($1)`, [b.email]);
             if (exists.rows[0])
@@ -43,7 +43,7 @@ export default async function authRoutes(app) {
     });
     // A real argon2 hash to verify against when the email is unknown, so both cases take as long.
     let dummy = null;
-    const dummyHash = () => (dummy ??= argon2.hash(randomToken(), { type: argon2.argon2id }));
+    const dummyHash = () => (dummy ??= hashPassword(randomToken()));
     app.post('/login', strict, async (req, reply) => {
         const b = loginBody.parse(req.body);
         const d = deviceInfo.parse(req.body);
@@ -51,8 +51,8 @@ export default async function authRoutes(app) {
         WHERE i.provider = 'email' AND i.provider_uid = lower($1) AND u.deleted_at IS NULL`, [b.email]);
         // Same error — and the same time — for unknown email and wrong password.
         const ok = rows[0]?.password_hash
-            ? await argon2.verify(rows[0].password_hash, b.password)
-            : (await argon2.verify(await dummyHash(), b.password), false);
+            ? await verifyPassword(rows[0].password_hash, b.password)
+            : (await verifyPassword(await dummyHash(), b.password), false);
         if (!rows[0] || !ok) {
             throw new AppError(401, 'invalid_credentials');
         }
