@@ -15,7 +15,16 @@ import changeRoutes from './routes/changes.js';
 import mediaRoutes from './routes/media.js';
 export const userId = (req) => req.user.sub;
 export async function buildApp(opts = {}) {
-    const app = Fastify({ logger: opts.logger ?? config.isProd, bodyLimit: 1_048_576 });
+    const app = Fastify({
+        logger: opts.logger ?? config.isProd,
+        bodyLimit: 1_048_576,
+        // On shared hosting the API lives at https://nasabapp.app/api behind Apache/Passenger.
+        trustProxy: true,
+        rewriteUrl: (req) => {
+            const u = req.url ?? '/';
+            return u === '/api' ? '/' : u.startsWith('/api/') ? u.slice(4) : u;
+        },
+    });
     await app.register(helmet);
     await app.register(cors, { origin: config.corsOrigins.length ? config.corsOrigins : false });
     await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
