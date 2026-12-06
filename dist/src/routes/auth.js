@@ -163,7 +163,10 @@ export default async function authRoutes(app) {
             await c.query(`UPDATE trees SET deleted_at = now() WHERE owner_id = $1`, [uid]);
             await c.query(`DELETE FROM tree_members WHERE user_id = $1 AND role <> 'owner'`, [uid]);
             await c.query(`DELETE FROM auth_identities WHERE user_id = $1`, [uid]);
-            await c.query(`UPDATE sessions SET revoked_at = now() WHERE user_id = $1`, [uid]);
+            // the family kept in the account (phone and website copy) and its photos go too
+            await c.query(`DELETE FROM family_cloud_photos WHERE user_id = $1`, [uid]);
+            await c.query(`DELETE FROM family_cloud WHERE user_id = $1`, [uid]);
+            await c.query(`DELETE FROM sessions WHERE user_id = $1`, [uid]);
             await c.query(`UPDATE users SET deleted_at = now(), email = NULL, display_name = 'deleted', avatar_url = NULL WHERE id = $1`, [uid]);
             return { ok: true };
         });
