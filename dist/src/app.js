@@ -13,6 +13,7 @@ import memberRoutes from './routes/members.js';
 import personRoutes from './routes/persons.js';
 import changeRoutes from './routes/changes.js';
 import mediaRoutes from './routes/media.js';
+import cloudRoutes from './routes/cloud.js';
 export const userId = (req) => req.user.sub;
 export async function buildApp(opts = {}) {
     const app = Fastify({
@@ -59,5 +60,6 @@ export async function buildApp(opts = {}) {
     await app.register(personRoutes, { prefix: '/v1' });
     await app.register(changeRoutes, { prefix: '/v1' });
     await app.register(mediaRoutes, { prefix: '/v1' });
+    await app.register(cloudRoutes, { prefix: '/v1' });
     return app;
 }
